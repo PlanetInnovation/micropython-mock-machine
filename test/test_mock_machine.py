@@ -370,6 +370,28 @@ class TestSPI(unittest.TestCase):
         self.assertEqual(spi.phase, 1)
         self.assertEqual(spi.firstbit, SPI.LSB)
 
+    def test_write_readinto_records_write(self):
+        spi = SPI(1)
+        spi.reads = [b"\x10\x20", b"\x30\x40"]
+        read_buf = bytearray(2)
+        spi.write_readinto(b"\x01\x02", read_buf)
+        self.assertEqual(read_buf, b"\x10\x20")
+        self.assertEqual(spi.write_buf, b"\x01\x02")
+        self.assertEqual(spi.writes, [b"\x01\x02"])
+
+        spi.write(b"\x03")
+        self.assertEqual(spi.writes, [b"\x01\x02", b"\x03"])
+
+    def test_write_readinto_same_buffer(self):
+        spi = SPI(1)
+        spi.reads = [b"\xaa\xbb"]
+        buf = bytearray(b"\x01\x02")
+        spi.write_readinto(buf, buf)
+        self.assertEqual(buf, b"\xaa\xbb")
+        # The recorded write is what was sent, not what was read back
+        self.assertEqual(spi.write_buf, b"\x01\x02")
+        self.assertEqual(spi.writes, [b"\x01\x02"])
+
     def test_init_reconfigures(self):
         spi = SPI(1, polarity=1)
         spi.init(baudrate=250000, phase=1)

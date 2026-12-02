@@ -903,8 +903,11 @@ class SPI:
 
         Returns None.
         """
+        # Copy the written data first: write_buf and read_buf may be the same buffer.
+        written = bytes(write_buf)
         self.readinto(read_buf)
-        self.write_buf = write_buf
+        self.write_buf = written
+        self.writes.append(written)
 
     def reset(self):
         """
