@@ -164,6 +164,27 @@ assert spi.write_buf == b'\x55\xAA'
 assert spi.writes == [b'\x55\xAA']  # History of all writes
 ```
 
+### Software SPI
+
+`SoftSPI` takes the same constructor arguments as `machine.SoftSPI` and
+otherwise behaves exactly like the mock `SPI`:
+
+```python
+spi = machine.SoftSPI(
+    baudrate=100000,
+    polarity=0,
+    phase=1,
+    sck=machine.Pin("B3"),
+    mosi=machine.Pin("B4"),
+    miso=machine.Pin("B2"),
+)
+spi.reads = [b'\x00\x10']
+data = spi.read(2)
+
+# The configuration is recorded for assertions
+assert spi.phase == 1
+```
+
 ## ADC (Analog to Digital Converter)
 
 ### Basic ADC Usage

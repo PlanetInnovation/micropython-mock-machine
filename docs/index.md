@@ -45,6 +45,7 @@ assert pin.value() == 1
 |----------|--------|--------------|
 | I2C | ✅ Full | Device simulation, register access |
 | SPI | ✅ Full | Read/write buffers, sequential operations |
+| SoftSPI | ✅ Full | As SPI, with the SoftSPI constructor |
 | Pin | ✅ Full | Interrupts, modes, pull resistors |
 | ADC | ✅ Basic | 16-bit readings |
 | PWM | ✅ Full | Frequency and duty cycle |

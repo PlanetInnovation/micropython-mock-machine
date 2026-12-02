@@ -778,10 +778,18 @@ class SPI:
     https://docs.micropython.org/en/latest/library/machine.SPI.html
     """
 
-    def __init__(self, id=None):  # pylint: disable=unused-argument,redefined-builtin
+    MSB = 0
+    LSB = 1
+
+    _DEFAULT_BAUDRATE = 1000000
+
+    def __init__(self, id=None, *args, **kwargs):  # pylint: disable=redefined-builtin
         """
         Construct an SPI object on the given bus, id.
+
+        Any further arguments are passed to init(), as with machine.SPI.
         """
+        self.id = id
         # Use write_buf/read_buf if dealing with the same data regardless of the
         # number of calls.
         self.write_buf = bytearray()  # what has been written last
@@ -792,14 +800,27 @@ class SPI:
         self.reads = []  # what to return from read in order of calls
         self.num_reads = 0  # the number of reads so far
 
+        # Bus configuration, recorded so tests can check how the bus was set up.
+        self.baudrate = self._DEFAULT_BAUDRATE
+        self.polarity = 0
+        self.phase = 0
+        self.bits = 8
+        self.firstbit = self.MSB
+        self.sck = None
+        self.mosi = None
+        self.miso = None
+        self.pins = None
+
+        self.init(*args, **kwargs)
+
     # SPI Methods
     def init(
         self,
-        baudrate=1000000,
+        baudrate=None,
         *,
-        polarity=0,
-        phase=0,
-        bits=8,
+        polarity=None,
+        phase=None,
+        bits=None,
         firstbit=None,
         sck=None,
         mosi=None,
@@ -807,8 +828,24 @@ class SPI:
         pins=None,
     ):
         """
-        Initialise the SPI bus with the given parameters
+        Initialise the SPI bus with the given parameters.
+
+        As with machine.SPI, parameters that aren't given keep their current
+        values. The configuration is recorded as attributes.
         """
+        for name, value in (
+            ("baudrate", baudrate),
+            ("polarity", polarity),
+            ("phase", phase),
+            ("bits", bits),
+            ("firstbit", firstbit),
+            ("sck", sck),
+            ("mosi", mosi),
+            ("miso", miso),
+            ("pins", pins),
+        ):
+            if value is not None:
+                setattr(self, name, value)
 
     def deinit(self):
         """
@@ -866,8 +903,11 @@ class SPI:
 
         Returns None.
         """
+        # Copy the written data first: write_buf and read_buf may be the same buffer.
+        written = bytes(write_buf)
         self.readinto(read_buf)
-        self.write_buf = write_buf
+        self.write_buf = written
+        self.writes.append(written)
 
     def reset(self):
         """
@@ -876,6 +916,29 @@ class SPI:
         self.writes = []
         self.reads = []
         self.num_reads = 0
+
+
+class SoftSPI(SPI):
+    """
+    Unittest support class for machine.SoftSPI
+
+    https://docs.micropython.org/en/latest/library/machine.SPI.html#machine.SoftSPI
+
+    Behaves like the mock SPI (same read/write buffers and history) but takes
+    the SoftSPI constructor signature: no bus id, and the pins are given as
+    keyword arguments.
+    """
+
+    _DEFAULT_BAUDRATE = 500000
+
+    def __init__(self, baudrate=None, **kwargs):
+        """
+        Construct a software SPI object.
+
+        Takes the same keyword arguments as init(): polarity, phase, bits,
+        firstbit, sck, mosi and miso.
+        """
+        super().__init__(None, baudrate, **kwargs)
 
 
 class Timer:

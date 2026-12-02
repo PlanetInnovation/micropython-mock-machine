@@ -65,6 +65,14 @@ This page documents the core hardware interface classes provided by mock_machine
         - write_readinto
         - reset
 
+## SoftSPI
+
+::: mock_machine.SoftSPI
+    options:
+      show_source: true
+      members:
+        - __init__
+
 ## ADC
 
 ::: mock_machine.ADC

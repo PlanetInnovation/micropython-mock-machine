@@ -17,6 +17,10 @@ Currently `mock_machine` implements:
 - **SPI** - Serial Peripheral Interface
   - `init`, `deinit`
   - `read`, `readinto`, `write`, `write_readinto`
+  - Constructor accepts `init` arguments; configuration is recorded as attributes
+
+- **SoftSPI** - Software (bit-banged) SPI
+  - Same mock behaviour as `SPI`, with the `SoftSPI` constructor signature (no bus id, pins as keywords)
 
 - **Pin** - Digital I/O pins
   - `init`, `value`, `on`, `off`, `high`, `low`
