@@ -6,7 +6,7 @@
 import time
 import unittest
 
-from mock_machine import I2C, I2CDevice, Pin, UART
+from mock_machine import I2C, SPI, I2CDevice, Pin, SoftSPI, UART
 
 
 class TestI2C(unittest.TestCase):
@@ -348,6 +348,98 @@ class TestPin(unittest.TestCase):
                 os.remove(test_path2)
             except OSError:
                 pass
+
+
+class TestSPI(unittest.TestCase):
+    """Test SPI construction and configuration."""
+
+    def test_defaults(self):
+        spi = SPI(1)
+        self.assertEqual(spi.id, 1)
+        self.assertEqual(spi.baudrate, 1000000)
+        self.assertEqual(spi.polarity, 0)
+        self.assertEqual(spi.phase, 0)
+        self.assertEqual(spi.bits, 8)
+        self.assertEqual(spi.firstbit, SPI.MSB)
+
+    def test_constructor_passes_init_args(self):
+        spi = SPI(2, baudrate=4000000, polarity=1, phase=1, firstbit=SPI.LSB)
+        self.assertEqual(spi.id, 2)
+        self.assertEqual(spi.baudrate, 4000000)
+        self.assertEqual(spi.polarity, 1)
+        self.assertEqual(spi.phase, 1)
+        self.assertEqual(spi.firstbit, SPI.LSB)
+
+    def test_init_reconfigures(self):
+        spi = SPI(1, polarity=1)
+        spi.init(baudrate=250000, phase=1)
+        self.assertEqual(spi.baudrate, 250000)
+        self.assertEqual(spi.phase, 1)
+        # Parameters not passed to init() keep their current values
+        self.assertEqual(spi.polarity, 1)
+
+
+class TestSoftSPI(unittest.TestCase):
+    """Test SoftSPI construction and that it shares the SPI mock behaviour."""
+
+    def setUp(self):
+        self.sck = Pin("SCK", Pin.OUT)
+        self.mosi = Pin("MOSI", Pin.OUT)
+        self.miso = Pin("MISO", Pin.IN)
+
+    def test_defaults(self):
+        spi = SoftSPI(sck=self.sck, mosi=self.mosi, miso=self.miso)
+        self.assertIsNone(spi.id)
+        self.assertEqual(spi.baudrate, 500000)
+        self.assertEqual(spi.polarity, 0)
+        self.assertEqual(spi.phase, 0)
+        self.assertEqual(spi.bits, 8)
+        self.assertEqual(spi.firstbit, SoftSPI.MSB)
+
+    def test_constructor_args(self):
+        spi = SoftSPI(
+            baudrate=100000,
+            polarity=0,
+            phase=1,
+            sck=self.sck,
+            mosi=self.mosi,
+            miso=self.miso,
+        )
+        self.assertEqual(spi.baudrate, 100000)
+        self.assertEqual(spi.phase, 1)
+        self.assertIs(spi.sck, self.sck)
+        self.assertIs(spi.mosi, self.mosi)
+        self.assertIs(spi.miso, self.miso)
+
+    def test_init_reconfigures(self):
+        spi = SoftSPI(phase=1, sck=self.sck, mosi=self.mosi, miso=self.miso)
+        spi.init(baudrate=50000, polarity=1)
+        self.assertEqual(spi.baudrate, 50000)
+        self.assertEqual(spi.polarity, 1)
+        # Parameters not passed to init() keep their current values
+        self.assertEqual(spi.phase, 1)
+        self.assertIs(spi.sck, self.sck)
+
+    def test_write_and_read(self):
+        spi = SoftSPI(sck=self.sck, mosi=self.mosi, miso=self.miso)
+        spi.write(b"\x01\x02")
+        spi.write(b"\x03")
+        self.assertEqual(spi.write_buf, b"\x03")
+        self.assertEqual(spi.writes, [b"\x01\x02", b"\x03"])
+
+        spi.reads = [b"\xaa", b"\xbb"]
+        self.assertEqual(spi.read(1), b"\xaa")
+        buf = bytearray(1)
+        spi.readinto(buf)
+        self.assertEqual(buf, b"\xbb")
+
+    def test_register_as_machine(self):
+        import mock_machine
+
+        mock_machine.register_as_machine()
+        import machine
+
+        self.assertIs(machine.SoftSPI, SoftSPI)
 
 
 class TestUART(unittest.TestCase):
